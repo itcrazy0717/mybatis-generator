@@ -94,14 +94,38 @@ public class PagePlugin extends PluginAdapter {
      */
     @Override
     public boolean sqlMapSelectByExampleWithoutBLOBsElementGenerated(XmlElement element, IntrospectedTable introspectedTable) {
+        addPageXmlElement(element);
+        return true;
+    }
+
+    /**
+     * 生成带BLOBs查询语句的分页方法
+     * by itcrazy0717
+     * 表含BLOB列时生成的selectByParamWithBLOBs语句此前无分页片段，此处补齐
+     */
+    @Override
+    public boolean sqlMapSelectByExampleWithBLOBsElementGenerated(XmlElement element, IntrospectedTable introspectedTable) {
+        addPageXmlElement(element);
+        return true;
+    }
+
+    /**
+     * 在select语句末尾追加分页片段
+     * by itcrazy0717
+     *
+     * @param element
+     */
+    private void addPageXmlElement(XmlElement element) {
         XmlElement ifPageXmlElement = new XmlElement("if");
         ifPageXmlElement.addAttribute(new Attribute("test", "page"));
         if (DataBaseTypeEnum.MySQL.name().equals(dataBaseType)) {
             ifPageXmlElement.addElement(new TextElement("limit #{pageIndex}, #{pageSize}"));
         } else if (DataBaseTypeEnum.DM8.name().equals(dataBaseType)) {
             ifPageXmlElement.addElement(new TextElement("limit #{pageSize} offset #{pageIndex}"));
+        } else {
+            // 不支持的数据库类型不追加空节点
+            return;
         }
         element.addElement(ifPageXmlElement);
-        return true;
     }
 }
